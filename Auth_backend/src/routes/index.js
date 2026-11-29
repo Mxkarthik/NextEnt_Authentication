@@ -7,6 +7,7 @@ import {
 import { createDepartmentRouter } from "./departments/department.routes.js";
 import { createManagedUserRouter } from "./users/user.routes.js";
 import { createSubjectRouter } from "./subjects/subject.routes.js";
+import { createEnrollmentRouter } from "./enrollments/enrollment.routes.js";
 
 
 export function createApiRouter(authRuntime) {
@@ -29,6 +30,9 @@ export function createApiRouter(authRuntime) {
     }
     if (authRuntime.subjectService) {
         router.use("/subjects", createSubjectRouter(authRuntime));
+    }
+    if (authRuntime.enrollmentService) {
+        router.use("/enrollments", createEnrollmentRouter(authRuntime));
     }
     return router;
 }

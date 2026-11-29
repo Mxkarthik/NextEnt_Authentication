@@ -1,6 +1,6 @@
 export function createSubjectController(service) {
     function respond(req, res, data, status = 200) {
-        return res.set("Cache-Control", "no-store").status(status)
+        return res.status(status)
             .json({ success: true, data, requestId: req.id });
     }
 
@@ -11,6 +11,8 @@ export function createSubjectController(service) {
             respond(req, res, await service.list(req.query, req.auth)),
         get: async (req, res) =>
             respond(req, res, { subject: await service.get(req.params.id, req.auth) }),
+        listStudents: async (req, res) =>
+            respond(req, res, await service.listStudents(req.params.id, req.query, req.auth)),
         update: async (req, res) =>
             respond(req, res, { subject: await service.update(req.params.id, req.body) }),
         assignFaculty: async (req, res) =>

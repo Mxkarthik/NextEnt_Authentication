@@ -41,6 +41,9 @@ import { createManagedUserService } from "../modules/users/user.service.js";
 import { createSubjectModel } from "../models/subject.model.js";
 import { createSubjectRepository } from "../modules/subjects/subject.repository.js";
 import { createSubjectService } from "../modules/subjects/subject.service.js";
+import { createEnrollmentModel } from "../models/enrollment.model.js";
+import { createEnrollmentRepository } from "../modules/enrollments/enrollment.repository.js";
+import { createEnrollmentService } from "../modules/enrollments/enrollment.service.js";
 
 
 export async function createAuthRuntime({
@@ -70,6 +73,7 @@ export async function createAuthRuntime({
         );
         const Department = createDepartmentModel(database.connection);
         const Subject = createSubjectModel(database.connection);
+        const Enrollment = createEnrollmentModel(database.connection);
 
 
         // Repositories
@@ -108,14 +112,17 @@ export async function createAuthRuntime({
         const departments = createDepartmentRepository(Department, User);
         const subjects = createSubjectRepository(Subject);
         const users = createManagedUserRepository(User);
+        const enrollments = createEnrollmentRepository(Enrollment, Subject, User);
         const departmentService = createDepartmentService(departments, subjects);
         const userManagementService = createManagedUserService({
             repository: users,
             departments,
             passwordService,
-            subjects
+            subjects,
+            enrollments
         });
-        const subjectService = createSubjectService({ repository: subjects, departments, users });
+        const subjectService = createSubjectService({ repository: subjects, departments, users, enrollments });
+        const enrollmentService = createEnrollmentService({ repository: enrollments, departments, subjects, users });
 
         logger.info({
 
@@ -131,6 +138,7 @@ export async function createAuthRuntime({
             departmentService,
             userManagementService,
             subjectService,
+            enrollmentService,
 
             rateLimitService,
 

@@ -103,7 +103,7 @@ function setup(t, initial = []) {
         }
     };
     const users = {
-        lockForSubjectAssignment: t.mock.fn(async (key, session) => {
+        lockById: t.mock.fn(async (key, session) => {
             verifySession(session);
             return accounts.get(key);
         }),
@@ -137,8 +137,14 @@ function setup(t, initial = []) {
             rateLimitService: {},
             isReady: async () => true,
             departmentService: createDepartmentService(departments, repository),
-            userManagementService: createManagedUserService({ repository: users, departments, subjects: repository }),
-            subjectService: createSubjectService({ repository, departments, users })
+            userManagementService: createManagedUserService({
+                repository: users, departments, subjects: repository,
+                enrollments: { hasActiveForStudent: async () => false }
+            }),
+            subjectService: createSubjectService({
+                repository, departments, users,
+                enrollments: { hasActiveForSubject: async () => false }
+            })
         }
     });
     const client = request(app);
@@ -162,7 +168,7 @@ test("ADMIN creates normalized subjects with faculty, omitted faculty and explic
     assert.equal(row.__v, undefined);
     assert.equal(response.body.requestId, response.headers["x-request-id"]);
     assert.deepEqual(departments.lockById.mock.calls[0].arguments, [departmentId, transaction]);
-    assert.deepEqual(users.lockForSubjectAssignment.mock.calls[0].arguments, [facultyId, transaction]);
+    assert.deepEqual(users.lockById.mock.calls[0].arguments, [facultyId, transaction]);
     assert.equal(repository.create.mock.calls[0].arguments[1], transaction);
     for (const value of [undefined, null]) {
         const unassigned = await call("post", path).send({
@@ -170,7 +176,7 @@ test("ADMIN creates normalized subjects with faculty, omitted faculty and explic
         }).expect(201);
         assert.equal(unassigned.body.data.subject.facultyId, null);
     }
-    assert.equal(users.lockForSubjectAssignment.mock.callCount(), 1);
+    assert.equal(users.lockById.mock.callCount(), 1);
 });
 
 test("create rejects unknown fields, invalid codes and missing or inactive departments", async t => {
@@ -250,8 +256,8 @@ test("mutation RBAC and authentication apply to every subject endpoint", async t
     ]) {
         await client[method](url).expect(401);
         await call(method, url, "invalid").expect(401);
-        await call(method, url, "student").set("X-Role", ROLES.ADMIN).expect(403);
         if (method !== "get") {
+            await call(method, url, "student").set("X-Role", ROLES.ADMIN).expect(403);
             await call(method, url, "faculty").expect(403);
         }
     }

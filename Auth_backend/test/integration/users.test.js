@@ -162,7 +162,8 @@ async function setup(t, { faculty = {}, student = {} } = {}) {
             }),
             userManagementService: createManagedUserService({
                 repository, departments, passwordService,
-                subjects: { hasActiveForFaculty: async () => false }
+                subjects: { hasActiveForFaculty: async () => false },
+                enrollments: { hasActiveForStudent: async () => false }
             }),
             isReady: async () => true
         }

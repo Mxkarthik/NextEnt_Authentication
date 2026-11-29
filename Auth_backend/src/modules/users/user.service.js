@@ -22,7 +22,7 @@ function requireUser(user) {
     return user;
 }
 
-export function createManagedUserService({ repository, departments, passwordService, subjects }) {
+export function createManagedUserService({ repository, departments, passwordService, subjects, enrollments }) {
     async function requireActiveDepartment(id, session) {
         const department = id && await departments.lockById(id, session);
         if (!department) {
@@ -99,6 +99,11 @@ export function createManagedUserService({ repository, departments, passwordServ
                 (changes.role === ROLES.STUDENT || changes.departmentId || changes.isActive === false) &&
                 await subjects.hasActiveForFaculty(id, session)) {
                 throw new AppError(409, "FACULTY_HAS_ACTIVE_SUBJECTS", "Faculty account has active subject assignments");
+            }
+            if (user.role === ROLES.STUDENT &&
+                (changes.role === ROLES.FACULTY || changes.departmentId || changes.isActive === false) &&
+                await enrollments.hasActiveForStudent(id, session)) {
+                throw new AppError(409, "STUDENT_HAS_ACTIVE_ENROLLMENTS", "Student account has active enrollments");
             }
 
             if (changes.departmentId || changes.role || changes.isActive === true) {

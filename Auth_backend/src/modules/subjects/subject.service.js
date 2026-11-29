@@ -1,5 +1,6 @@
 import { AppError } from "../../core/errors/AppError.js";
 import { ROLES } from "../../core/security/roles.js";
+import { enrollmentSchemas, validateEnrollmentInput } from "../enrollments/enrollment.validation.js";
 import { subjectSchemas, validateSubjectId, validateSubjectInput } from "./subject.validation.js";
 
 function requireSubject(subject) {
@@ -33,7 +34,7 @@ function readScope(auth) {
     throw new AppError(403, "FORBIDDEN", "Insufficient permissions");
 }
 
-export function createSubjectService({ repository, departments, users }) {
+export function createSubjectService({ repository, departments, users, enrollments }) {
     async function requireDependencies(departmentId, facultyId, session) {
         const department = await departments.lockById(departmentId, session);
         if (!department) {
@@ -45,7 +46,7 @@ export function createSubjectService({ repository, departments, users }) {
         if (facultyId === null) {
             return;
         }
-        const faculty = await users.lockForSubjectAssignment(facultyId, session);
+        const faculty = await users.lockById(facultyId, session);
         if (!faculty) {
             throw new AppError(404, "FACULTY_NOT_FOUND", "Faculty account not found");
         }
@@ -77,15 +78,16 @@ export function createSubjectService({ repository, departments, users }) {
 
     async function list(input, auth) {
         const query = validateSubjectInput(subjectSchemas.list, input);
-        const scope = readScope(auth);
-        if (scope.facultyId && (
-            (query.facultyId !== undefined && query.facultyId !== scope.facultyId) ||
+        if (auth.role !== ROLES.ADMIN && (
+            (auth.role === ROLES.FACULTY && query.facultyId !== undefined && query.facultyId !== auth.userId) ||
             (query.departmentId !== undefined && query.departmentId !== auth.departmentId) ||
             query.isActive === false
         )) {
-            throw new AppError(403, "SUBJECT_FILTER_FORBIDDEN", "Filters conflict with faculty subject access");
+            throw new AppError(403, "SUBJECT_FILTER_FORBIDDEN", "Filters conflict with subject access");
         }
-        const { subjects, total } = await repository.list({ ...query, ...scope });
+        const { subjects, total } = auth.role === ROLES.STUDENT
+            ? await enrollments.listStudentSubjects(auth.userId, query)
+            : await repository.list({ ...query, ...readScope(auth) });
         return {
             subjects: subjects.map(serializeSubject),
             pagination: {
@@ -96,7 +98,26 @@ export function createSubjectService({ repository, departments, users }) {
 
     async function get(rawId, auth) {
         const id = validateSubjectId(rawId);
-        return serializeSubject(requireSubject(await repository.findById(id, readScope(auth))));
+        const subject = auth.role === ROLES.STUDENT
+            ? await enrollments.findStudentSubject(auth.userId, id)
+            : await repository.findById(id, readScope(auth));
+        return serializeSubject(requireSubject(subject));
+    }
+
+    async function listStudents(rawId, input, auth) {
+        const id = validateSubjectId(rawId);
+        const { page, limit } = validateEnrollmentInput(enrollmentSchemas.roster, input);
+        const { rows, total } = requireSubject(await enrollments.listRoster(id, readScope(auth), { page, limit }));
+        return {
+            students: rows.map(student => ({
+                id: student._id.toString(),
+                fullName: student.fullName,
+                email: student.email,
+                role: student.role,
+                departmentId: student.departmentId?.toString() ?? null
+            })),
+            pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
+        };
     }
 
     function update(rawId, input) {
@@ -114,6 +135,9 @@ export function createSubjectService({ repository, departments, users }) {
                 await requireDependencies(
                     current.departmentId.toString(), current.facultyId?.toString() ?? null, session
                 );
+            }
+            if (changes.isActive === false && await enrollments.hasActiveForSubject(id, session)) {
+                throw new AppError(409, "SUBJECT_HAS_ACTIVE_ENROLLMENTS", "Subject has active enrollments");
             }
             return serializeSubject(requireSubject(await repository.update(id, changes, session)));
         });
@@ -138,7 +162,7 @@ export function createSubjectService({ repository, departments, users }) {
     }
 
     return Object.freeze({
-        create, list, get, update, assignFaculty,
+        create, list, get, listStudents, update, assignFaculty,
         deactivate: id => update(id, { isActive: false })
     });
 }

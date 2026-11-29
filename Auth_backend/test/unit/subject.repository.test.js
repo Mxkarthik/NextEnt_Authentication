@@ -107,7 +107,7 @@ test("subject validation runs before atomic updates and faculty locks write the 
     const [, subjectUpdate, subjectOptions] = subjectWrite.mock.calls[0].arguments;
     assert.equal(subjectUpdate.$set.isActive, false);
     assert.equal(subjectOptions.session, session);
-    await createManagedUserRepository(User).lockForSubjectAssignment(facultyId, session);
+    await createManagedUserRepository(User).lockById(facultyId, session);
     const [filter, update, options] = userWrite.mock.calls[0].arguments;
     assert.equal(filter._id.toString(), facultyId);
     assert.deepEqual(update, { $inc: { __v: 1 } });

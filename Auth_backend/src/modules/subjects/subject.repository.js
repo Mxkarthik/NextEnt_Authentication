@@ -1,22 +1,27 @@
-const SAFE_FIELDS = "_id name code description departmentId facultyId isActive createdAt updatedAt";
+export const SUBJECT_FIELDS = "_id name code description departmentId facultyId isActive createdAt updatedAt";
+
+export function buildSubjectFilter({ departmentId, facultyId, isActive, search }) {
+    const filter = {
+        ...(departmentId !== undefined && { departmentId }),
+        ...(facultyId !== undefined && { facultyId }),
+        ...(isActive !== undefined && { isActive })
+    };
+    if (search !== undefined) {
+        const literal = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+        filter.$or = [{ name: literal }, { code: literal }];
+    }
+    return filter;
+}
 
 export function createSubjectRepository(Subject) {
     function create(fields, session) {
         return new Subject(fields).save({ session });
     }
 
-    async function list({ page, limit, departmentId, facultyId, isActive, search }) {
-        const filter = {
-            ...(departmentId !== undefined && { departmentId }),
-            ...(facultyId !== undefined && { facultyId }),
-            ...(isActive !== undefined && { isActive })
-        };
-        if (search !== undefined) {
-            const literal = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-            filter.$or = [{ name: literal }, { code: literal }];
-        }
+    async function list({ page, limit, ...filters }) {
+        const filter = buildSubjectFilter(filters);
         const [subjects, total] = await Promise.all([
-            Subject.find(filter).select(SAFE_FIELDS).sort({ _id: 1 })
+            Subject.find(filter).select(SUBJECT_FIELDS).sort({ _id: 1 })
                 .skip((page - 1) * limit).limit(limit).lean().exec(),
             Subject.countDocuments(filter).exec()
         ]);
@@ -24,14 +29,21 @@ export function createSubjectRepository(Subject) {
     }
 
     function findById(id, ownership = {}, session) {
-        return Subject.findOne({ _id: id, ...ownership }).select(SAFE_FIELDS)
+        return Subject.findOne({ _id: id, ...ownership }).select(SUBJECT_FIELDS)
             .session(session).lean().exec();
     }
 
     function update(id, fields, session) {
         return Subject.findByIdAndUpdate(
             id, { $set: fields }, { session, runValidators: true, returnDocument: "after" }
-        ).select(SAFE_FIELDS).lean().exec();
+        ).select(SUBJECT_FIELDS).lean().exec();
+    }
+
+    function lockById(id, session) {
+        // Enrollment activation must conflict with subject deactivation.
+        return Subject.findByIdAndUpdate(id, { $inc: { __v: 1 } }, {
+            session, timestamps: false, returnDocument: "after"
+        }).select("_id departmentId isActive").lean().exec();
     }
 
     async function hasActiveForDepartment(departmentId, session) {
@@ -42,5 +54,5 @@ export function createSubjectRepository(Subject) {
         return Boolean(await Subject.exists({ facultyId, isActive: true }).session(session).exec());
     }
 
-    return Object.freeze({ create, list, findById, update, hasActiveForDepartment, hasActiveForFaculty });
+    return Object.freeze({ create, list, findById, update, lockById, hasActiveForDepartment, hasActiveForFaculty });
 }
