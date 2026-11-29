@@ -1,7 +1,7 @@
 
 import express from "express";
 import helmet from "helmet";
-
+import { createApiRouter } from "./routes/index.js";
 import {
     requestId
 } from "./middleware/requestId.js";
@@ -23,10 +23,11 @@ import { createHealthRouter } from "./routes/health/health.routes.js";
 export function createApp({
     config,
     logger,
-    database
+    database,
+    authRuntime
 }) {
 
-    const app = express();
+const app = express();
 
     // Application settings
 
@@ -51,16 +52,42 @@ export function createApp({
 
     // Application routes
 
-    app.use(
-        "/health",
-        createHealthRouter(database)
-    );
+const healthDependencies = authRuntime
+
+    ? {
+
+        isReady: async () => {
+
+            return (
+
+                await database.isReady() &&
+
+                await authRuntime.isReady()
+            );
+        }
+    }
+
+    : database;
+
+
+app.use(
+    "/health",
+    createHealthRouter(healthDependencies)
+);
 
     // Future business modules
     // app.use("/api/v1/auth", authRouter);
 
     // Fallback and error handling
+if (authRuntime) {
 
+    app.use(
+
+        "/api/v1",
+
+        createApiRouter(authRuntime)
+    );
+}
     app.use(notFound);
 
     app.use(createErrorHandler(logger));

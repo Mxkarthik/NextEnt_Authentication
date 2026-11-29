@@ -1,6 +1,8 @@
 
 import "dotenv/config";
-
+import {
+    createAuthRuntime
+} from "./bootstrap/auth.runtime.js";
 import { parseEnv } from "./config/env.js";
 import { createLogger } from "./config/logger.js";
 import { createDatabase } from "./config/database.js";
@@ -24,7 +26,8 @@ async function main() {
 
         config,
         logger,
-        database
+        database,
+        initializeAuth: createAuthRuntime
     });
 
     let stopping = false;
