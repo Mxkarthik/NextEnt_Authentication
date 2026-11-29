@@ -41,6 +41,20 @@ const envSchema = z.object({
     .length(64)
     .regex(/^[a-fA-F0-9]{64}$/),
 
+    REDIS_URL: z.string()
+    .refine(value => {
+        try {
+            const url = new URL(value);
+
+            return (
+                ["redis:", "rediss:"].includes(url.protocol) &&
+                Boolean(url.hostname)
+            );
+        } catch {
+            return false;
+        }
+    }, "Invalid Redis connection URL"),
+
 });
 
 export function parseEnv(source) {

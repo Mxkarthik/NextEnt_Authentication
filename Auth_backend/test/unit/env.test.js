@@ -7,6 +7,7 @@ import { parseEnv } from "../../src/config/env.js";
 const validConfig = {
     MONGODB_URI: "mongodb://localhost:27017/college_test",
     JWT_ACCESS_SECRET: "a".repeat(64),
+    REDIS_URL: "redis://127.0.0.1:6379",
 
 };
 
@@ -204,6 +205,48 @@ test("rejects invalid JWT signing secrets", () => {
             }),
 
             /JWT_ACCESS_SECRET/
+        );
+    }
+});
+
+test("rejects missing Redis configuration", () => {
+
+    assert.throws(
+
+        () => parseEnv({
+
+            ...validConfig,
+
+            REDIS_URL: undefined
+        }),
+
+        /REDIS_URL/
+    );
+});
+
+
+test("rejects invalid Redis connection URLs", () => {
+
+    for (const url of [
+
+        "https://invalid.example.com",
+
+        "REDIS_URL=rediss://example.com",
+
+        "rediss://"
+
+    ]) {
+
+        assert.throws(
+
+            () => parseEnv({
+
+                ...validConfig,
+
+                REDIS_URL: url
+            }),
+
+            /REDIS_URL/
         );
     }
 });
