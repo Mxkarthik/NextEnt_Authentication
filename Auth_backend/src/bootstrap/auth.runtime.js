@@ -33,6 +33,9 @@ import {
     createAuthService
 } from "../modules/auth/auth.service.js";
 import { createAuthenticate } from "../middleware/authenticate.js";
+import { createDepartmentModel } from "../models/department.model.js";
+import { createDepartmentRepository } from "../modules/departments/department.repository.js";
+import { createDepartmentService } from "../modules/departments/department.service.js";
 
 
 export async function createAuthRuntime({
@@ -60,6 +63,7 @@ export async function createAuthRuntime({
         const Session = createSessionModel(
             database.connection
         );
+        const Department = createDepartmentModel(database.connection);
 
 
         // Repositories
@@ -95,6 +99,10 @@ export async function createAuthRuntime({
             });
 
 
+        const departmentService = createDepartmentService(
+            createDepartmentRepository(Department, User)
+        );
+
         logger.info({
 
             event: "AUTH_RUNTIME_INITIALIZED"
@@ -106,6 +114,7 @@ export async function createAuthRuntime({
 
             authService,
             authenticate: createAuthenticate(authService),
+            departmentService,
 
             rateLimitService,
 

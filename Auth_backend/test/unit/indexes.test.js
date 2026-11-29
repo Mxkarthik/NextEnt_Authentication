@@ -31,6 +31,12 @@ test("initializes indexes for supplied models", async () => {
             async createIndexes() {
                 calls.push("Session");
             }
+        },
+        {
+            modelName: "Department",
+            async createIndexes() {
+                calls.push("Department");
+            }
         }
     ];
 
@@ -38,7 +44,7 @@ test("initializes indexes for supplied models", async () => {
 
     assert.deepEqual(
         calls,
-        ["User", "Session"]
+        ["User", "Session", "Department"]
     );
 });
 

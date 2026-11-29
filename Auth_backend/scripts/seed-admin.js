@@ -8,6 +8,7 @@ import {
 import {
     createSessionModel
 } from "../src/models/session.model.js";
+import { createDepartmentModel } from "../src/models/department.model.js";
 
 import {
     createLogger
@@ -67,12 +68,14 @@ async function main() {
 
         const Session = createSessionModel(
             database.connection
-    );
+        );
+
+        const Department = createDepartmentModel(database.connection);
 
         stage = "INDEX_INITIALIZATION";
 
         await initializeIndexes(
-            [User, Session],
+            [User, Session, Department],
             logger
         );
 
