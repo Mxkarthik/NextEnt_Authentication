@@ -6,6 +6,10 @@ import {
 } from "../src/config/env.js";
 
 import {
+    createSessionModel
+} from "../src/models/session.model.js";
+
+import {
     createLogger
 } from "../src/config/logger.js";
 
@@ -61,10 +65,14 @@ async function main() {
             database.connection
         );
 
+        const Session = createSessionModel(
+            database.connection
+    );
+
         stage = "INDEX_INITIALIZATION";
 
         await initializeIndexes(
-            [User],
+            [User, Session],
             logger
         );
 

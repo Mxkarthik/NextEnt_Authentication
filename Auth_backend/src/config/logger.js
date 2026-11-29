@@ -19,7 +19,13 @@ const sensitiveFields = [
     "REDIS_URL",
     "JWT_ACCESS_SECRET",
     "PASSWORD_PEPPER",
-    "ADMIN_PASSWORD"
+    "ADMIN_PASSWORD",
+    "tokenHash",
+    "currentTokenHash",
+    "usedTokenHashes",
+    "*.tokenHash",
+    "*.currentTokenHash",
+    "*.usedTokenHashes",
 ];
 
 const redactPaths = [
