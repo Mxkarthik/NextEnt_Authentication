@@ -118,7 +118,9 @@ async function setup(t, { role = ROLES.ADMIN, rows = [], hasMembers = false, ove
             authenticate: createAuthenticate(authService),
             rateLimitService: {},
             isReady: async () => true,
-            departmentService: createDepartmentService(repository)
+            departmentService: createDepartmentService(repository, {
+                hasActiveForDepartment: async () => false
+            })
         }
     });
     return {

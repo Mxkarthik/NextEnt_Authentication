@@ -84,7 +84,9 @@ test("a retried mutation re-reads persisted version and becomes a no-op if the r
         }
     };
 
-    const service = createManagedUserService({ repository, departments });
+    const service = createManagedUserService({
+        repository, departments, subjects: { hasActiveForFaculty: async () => false }
+    });
     const response = await service.changeRole(id, { role: ROLES.STUDENT });
     assert.equal(response.role, ROLES.STUDENT);
     assert.deepEqual(repository.findForUpdate.mock.calls.map(call => call.arguments), [

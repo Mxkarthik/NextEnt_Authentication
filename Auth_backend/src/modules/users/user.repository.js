@@ -41,6 +41,13 @@ export function createManagedUserRepository(User) {
             .session(session).lean().exec();
     }
 
+    function lockForSubjectAssignment(id, session) {
+        // Conflicts with role, department and account status writes on this user.
+        return User.findByIdAndUpdate(id, { $inc: { __v: 1 } }, {
+            session, timestamps: false, returnDocument: "after"
+        }).select("_id role departmentId isActive").lean().exec();
+    }
+
     function update(id, fields, invalidateSessions, session) {
         const changes = { $set: fields };
         if (invalidateSessions) {
@@ -53,5 +60,5 @@ export function createManagedUserRepository(User) {
         ).select(SAFE_FIELDS).lean().exec();
     }
 
-    return Object.freeze({ create, list, findById, findForUpdate, update });
+    return Object.freeze({ create, list, findById, findForUpdate, lockForSubjectAssignment, update });
 }

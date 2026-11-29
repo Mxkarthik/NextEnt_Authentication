@@ -39,7 +39,7 @@ async function writeDepartment(operation) {
     }
 }
 
-export function createDepartmentService(repository) {
+export function createDepartmentService(repository, subjects) {
     async function create(input) {
         const fields = validateDepartmentCreate(input);
         const department = await writeDepartment(() =>
@@ -78,6 +78,9 @@ export function createDepartmentService(repository) {
                 }
                 if (await repository.hasActiveMembers(id, session)) {
                     throw new AppError(409, "DEPARTMENT_IN_USE", "Department has active faculty or student accounts");
+                }
+                if (await subjects.hasActiveForDepartment(id, session)) {
+                    throw new AppError(409, "DEPARTMENT_IN_USE", "Department has active subjects");
                 }
                 const updated = await repository.updateById(id, fields, session);
                 return serializeDepartment(requireDepartment(updated));

@@ -38,6 +38,9 @@ import { createDepartmentRepository } from "../modules/departments/department.re
 import { createDepartmentService } from "../modules/departments/department.service.js";
 import { createManagedUserRepository } from "../modules/users/user.repository.js";
 import { createManagedUserService } from "../modules/users/user.service.js";
+import { createSubjectModel } from "../models/subject.model.js";
+import { createSubjectRepository } from "../modules/subjects/subject.repository.js";
+import { createSubjectService } from "../modules/subjects/subject.service.js";
 
 
 export async function createAuthRuntime({
@@ -66,6 +69,7 @@ export async function createAuthRuntime({
             database.connection
         );
         const Department = createDepartmentModel(database.connection);
+        const Subject = createSubjectModel(database.connection);
 
 
         // Repositories
@@ -102,12 +106,16 @@ export async function createAuthRuntime({
 
 
         const departments = createDepartmentRepository(Department, User);
-        const departmentService = createDepartmentService(departments);
+        const subjects = createSubjectRepository(Subject);
+        const users = createManagedUserRepository(User);
+        const departmentService = createDepartmentService(departments, subjects);
         const userManagementService = createManagedUserService({
-            repository: createManagedUserRepository(User),
+            repository: users,
             departments,
-            passwordService
+            passwordService,
+            subjects
         });
+        const subjectService = createSubjectService({ repository: subjects, departments, users });
 
         logger.info({
 
@@ -122,6 +130,7 @@ export async function createAuthRuntime({
             authenticate: createAuthenticate(authService),
             departmentService,
             userManagementService,
+            subjectService,
 
             rateLimitService,
 

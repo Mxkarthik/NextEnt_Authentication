@@ -1,4 +1,5 @@
 import { AppError } from "../../core/errors/AppError.js";
+import { ROLES } from "../../core/security/roles.js";
 import { MANAGED_ROLES, userSchemas, validateUserId, validateUserInput } from "./user.validation.js";
 
 function serializeUser(user) {
@@ -21,7 +22,7 @@ function requireUser(user) {
     return user;
 }
 
-export function createManagedUserService({ repository, departments, passwordService }) {
+export function createManagedUserService({ repository, departments, passwordService, subjects }) {
     async function requireActiveDepartment(id, session) {
         const department = id && await departments.lockById(id, session);
         if (!department) {
@@ -92,6 +93,12 @@ export function createManagedUserService({ repository, departments, passwordServ
             ));
             if (Object.keys(changes).length === 0) {
                 return serializeUser(user);
+            }
+
+            if (user.role === ROLES.FACULTY &&
+                (changes.role === ROLES.STUDENT || changes.departmentId || changes.isActive === false) &&
+                await subjects.hasActiveForFaculty(id, session)) {
+                throw new AppError(409, "FACULTY_HAS_ACTIVE_SUBJECTS", "Faculty account has active subject assignments");
             }
 
             if (changes.departmentId || changes.role || changes.isActive === true) {

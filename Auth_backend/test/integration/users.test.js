@@ -157,8 +157,13 @@ async function setup(t, { faculty = {}, student = {} } = {}) {
             authService,
             authenticate: createAuthenticate(authService),
             rateLimitService: { checkIp: allowed, checkAccount: allowed },
-            departmentService: createDepartmentService(departments),
-            userManagementService: createManagedUserService({ repository, departments, passwordService }),
+            departmentService: createDepartmentService(departments, {
+                hasActiveForDepartment: async () => false
+            }),
+            userManagementService: createManagedUserService({
+                repository, departments, passwordService,
+                subjects: { hasActiveForFaculty: async () => false }
+            }),
             isReady: async () => true
         }
     });
