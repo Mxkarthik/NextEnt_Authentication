@@ -30,12 +30,16 @@ const envSchema = z.object({
         "trace",
         "silent"
     ]).default("info"),
-    
+
     BCRYPT_COST: z.coerce.number()
     .int()
     .min(10)
     .max(14)
     .default(12),
+
+    JWT_ACCESS_SECRET: z.string()
+    .length(64)
+    .regex(/^[a-fA-F0-9]{64}$/),
 
 });
 

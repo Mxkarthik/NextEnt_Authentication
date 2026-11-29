@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { parseEnv } from "../../src/config/env.js";
 
 const validConfig = {
-    MONGODB_URI: "mongodb://localhost:27017/college_test"
+    MONGODB_URI: "mongodb://localhost:27017/college_test",
+    JWT_ACCESS_SECRET: "a".repeat(64),
+
 };
 
 test("applies default configuration values", () => {
@@ -161,3 +163,47 @@ test("rejects invalid bcrypt cost values", () => {
     }
 });
 
+
+test("rejects missing JWT signing secret", () => {
+
+    assert.throws(
+
+        () => parseEnv({
+
+            ...validConfig,
+
+            JWT_ACCESS_SECRET: undefined
+        }),
+
+        /JWT_ACCESS_SECRET/
+    );
+});
+
+
+test("rejects invalid JWT signing secrets", () => {
+
+    for (const secret of [
+
+        "",
+
+        "weak-secret",
+
+        "z".repeat(64),
+
+        "a".repeat(64) + "\n"
+
+    ]) {
+
+        assert.throws(
+
+            () => parseEnv({
+
+                ...validConfig,
+
+                JWT_ACCESS_SECRET: secret
+            }),
+
+            /JWT_ACCESS_SECRET/
+        );
+    }
+});
