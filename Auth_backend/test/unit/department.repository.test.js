@@ -14,6 +14,7 @@ function mockQuery(t, result) {
         sort: t.mock.fn(() => query),
         skip: t.mock.fn(() => query),
         limit: t.mock.fn(() => query),
+        session: t.mock.fn(() => query),
         lean: t.mock.fn(() => query),
         exec: t.mock.fn(async () => result)
     };
@@ -68,10 +69,13 @@ test("reads one department safely and validates atomic updates", async t => {
 });
 
 test("checks only active faculty and students assigned to the department", async t => {
-    const User = { exists: t.mock.fn(() => mockQuery(t, { _id: id })) };
+    const exists = mockQuery(t, { _id: id });
+    const session = {};
+    const User = { exists: t.mock.fn(() => exists) };
     const repository = createDepartmentRepository({}, User);
 
-    assert.equal(await repository.hasActiveMembers(id), true);
+    assert.equal(await repository.hasActiveMembers(id, session), true);
+    assert.deepEqual(exists.session.mock.calls[0].arguments, [session]);
     assert.deepEqual(User.exists.mock.calls[0].arguments, [{
         departmentId: id,
         isActive: true,
@@ -80,6 +84,31 @@ test("checks only active faculty and students assigned to the department", async
 
     User.exists.mock.mockImplementation(() => mockQuery(t, null));
     assert.equal(await repository.hasActiveMembers(id), false);
+});
+
+test("the shared department guard issues an actual transactional write without touching timestamps", async t => {
+    const connection = mongoose.createConnection();
+    t.after(() => connection.destroy());
+    const Department = createDepartmentModel(connection);
+    const client = new mongoose.mongo.MongoClient("mongodb://127.0.0.1:27017");
+    const session = client.startSession();
+    t.after(() => session.endSession());
+    const row = { _id: id, isActive: true };
+    const write = t.mock.method(Department.collection, "findOneAndUpdate", async () => row);
+    const transaction = t.mock.method(connection, "transaction", async operation => operation(session));
+    const repository = createDepartmentRepository(Department, {});
+
+    assert.equal(await repository.withTransaction(tx => repository.lockById(id, tx)), row);
+    const [, options] = transaction.mock.calls[0].arguments;
+    assert.deepEqual(options, {
+        readConcern: { level: "snapshot" },
+        writeConcern: { w: "majority" },
+        readPreference: "primary"
+    });
+    const [filter, update, writeOptions] = write.mock.calls[0].arguments;
+    assert.equal(filter._id.toString(), id);
+    assert.deepEqual(update, { $inc: { __v: 1 } });
+    assert.equal(writeOptions.session, session);
 });
 
 test("Mongoose runs validators and code normalization before an atomic update", async t => {

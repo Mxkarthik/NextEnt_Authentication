@@ -71,13 +71,17 @@ export function createDepartmentService(repository) {
         const id = validateDepartmentId(rawId);
         const fields = validateDepartmentUpdate(input);
         if (fields.isActive === false) {
-            const current = requireDepartment(await repository.findById(id));
-            if (current.isActive === false && Object.keys(fields).length === 1) {
-                return serializeDepartment(current);
-            }
-            if (await repository.hasActiveMembers(id)) {
-                throw new AppError(409, "DEPARTMENT_IN_USE", "Department has active faculty or student accounts");
-            }
+            return writeDepartment(() => repository.withTransaction(async session => {
+                const current = requireDepartment(await repository.lockById(id, session));
+                if (current.isActive === false && Object.keys(fields).length === 1) {
+                    return serializeDepartment(current);
+                }
+                if (await repository.hasActiveMembers(id, session)) {
+                    throw new AppError(409, "DEPARTMENT_IN_USE", "Department has active faculty or student accounts");
+                }
+                const updated = await repository.updateById(id, fields, session);
+                return serializeDepartment(requireDepartment(updated));
+            }));
         }
 
         const department = await writeDepartment(() => repository.updateById(id, fields));

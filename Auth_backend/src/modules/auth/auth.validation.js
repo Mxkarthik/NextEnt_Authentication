@@ -6,17 +6,15 @@ import {
 } from "../../core/errors/AppError.js";
 
 
+export const emailSchema = z.string()
+    .trim()
+    .toLowerCase()
+    .max(254)
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+
 const loginSchema = z.object({
 
-    email: z.string()
-
-        .trim()
-
-        .toLowerCase()
-
-        .max(254)
-
-        .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/),
+    email: emailSchema,
 
     password: z.string()
 

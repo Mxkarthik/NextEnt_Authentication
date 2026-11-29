@@ -38,6 +38,7 @@ function record(fields = {}) {
 
 async function setup(t, { role = ROLES.ADMIN, rows = [], hasMembers = false, overrides = {} } = {}) {
     const records = new Map(rows.map(department => [department._id, department]));
+    const session = {};
 
     function checkCode(code, id) {
         if ([...records.values()].some(row => row._id !== id && row.code === code)) {
@@ -49,6 +50,11 @@ async function setup(t, { role = ROLES.ADMIN, rows = [], hasMembers = false, ove
     }
 
     const repository = {
+        withTransaction: t.mock.fn(async operation => operation(session)),
+        lockById: t.mock.fn(async (id, transaction) => {
+            assert.equal(transaction, session);
+            return records.get(id) ?? null;
+        }),
         create: t.mock.fn(async fields => {
             checkCode(fields.code);
             const row = record({ description: undefined, ...fields });
@@ -116,6 +122,7 @@ async function setup(t, { role = ROLES.ADMIN, rows = [], hasMembers = false, ove
         }
     });
     return {
+        session,
         client: request(app),
         authorized: (method, url) => request(app)[method](url).auth(token, { type: "bearer" }),
         repository,
@@ -259,14 +266,15 @@ test("PATCH reports duplicate-code conflicts without leaking database details", 
 });
 
 test("ADMIN can deactivate by DELETE, retry it, and reactivate by PATCH", async t => {
-    const { authorized, repository, records } = await setup(t, { rows: [record()] });
+    const { authorized, repository, records, session } = await setup(t, { rows: [record()] });
     const first = await authorized("delete", departmentPath).expect(200);
     const repeated = await authorized("delete", departmentPath).expect(200);
     assert.equal(first.body.data.department.isActive, false);
     assert.deepEqual(first.body.data, repeated.body.data);
     assert.equal(records.has(departmentId), true);
     assert.equal(repository.updateById.mock.callCount(), 1);
-    assert.deepEqual(repository.hasActiveMembers.mock.calls[0].arguments, [departmentId]);
+    assert.deepEqual(repository.hasActiveMembers.mock.calls[0].arguments, [departmentId, session]);
+    assert.deepEqual(repository.updateById.mock.calls[0].arguments, [departmentId, { isActive: false }, session]);
 
     const reactivated = await authorized("patch", departmentPath).send({ isActive: true }).expect(200);
     assert.equal(reactivated.body.data.department.isActive, true);
