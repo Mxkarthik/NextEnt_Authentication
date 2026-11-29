@@ -124,3 +124,40 @@ test("excludes unrelated environment variables", () => {
         false
     );
 });
+
+
+test("applies default and configured bcrypt cost", () => {
+
+    const config = parseEnv(validConfig);
+
+    assert.equal(config.BCRYPT_COST, 12);
+
+    const customized = parseEnv({
+        ...validConfig,
+        BCRYPT_COST: "11"
+    });
+
+    assert.equal(customized.BCRYPT_COST, 11);
+});
+
+
+test("rejects invalid bcrypt cost values", () => {
+
+    for (const cost of [
+        "0",
+        "9",
+        "15",
+        "abc",
+        "10.5"
+    ]) {
+
+        assert.throws(
+            () => parseEnv({
+                ...validConfig,
+                BCRYPT_COST: cost
+            }),
+            /BCRYPT_COST/
+        );
+    }
+});
+

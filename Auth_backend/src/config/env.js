@@ -29,7 +29,13 @@ const envSchema = z.object({
         "debug",
         "trace",
         "silent"
-    ]).default("info")
+    ]).default("info"),
+    
+    BCRYPT_COST: z.coerce.number()
+    .int()
+    .min(10)
+    .max(14)
+    .default(12),
 
 });
 
