@@ -11,7 +11,7 @@ const AUDIENCE = "nextent-college-client";
 
 const ALGORITHM = "HS256";
 
-const ACCESS_TOKEN_TTL = 15 * 60;
+export const ACCESS_TOKEN_TTL = 15 * 60;
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/;
 
