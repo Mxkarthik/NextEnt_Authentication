@@ -38,7 +38,7 @@ function isValidVersion(value) {
 }
 
 
-function invalidToken() {
+export function invalidAccessToken() {
 
     return new AppError(
         401,
@@ -125,7 +125,7 @@ export function createTokenService(config) {
             token.length > 2048
         ) {
 
-            throw invalidToken();
+            throw invalidAccessToken();
         }
 
         const now = Math.floor(Date.now() / 1000);
@@ -156,7 +156,7 @@ export function createTokenService(config) {
 
         } catch {
 
-            throw invalidToken();
+            throw invalidAccessToken();
         }
 
         const { header, payload } = decoded;
@@ -204,7 +204,7 @@ export function createTokenService(config) {
 
         ) {
 
-            throw invalidToken();
+            throw invalidAccessToken();
         }
 
         return Object.freeze({

@@ -14,7 +14,8 @@ import {
 } from "../../core/security/session.constants.js";
 
 import {
-    ACCESS_TOKEN_TTL
+    ACCESS_TOKEN_TTL,
+    invalidAccessToken
 } from "../../core/security/token.service.js";
 
 import {
@@ -225,8 +226,44 @@ export async function createAuthService({
     }
 
 
+    async function authenticate(accessToken) {
+        const { userId, sessionId, authVersion } =
+            tokenService.verifyAccessToken(accessToken);
+        const [user, session] = await Promise.all([
+            userRepository.findForAuthentication(userId),
+            sessionRepository.findForAuthentication(sessionId)
+        ]);
+
+        if (
+            !session ||
+            session.userId?.toString() !== userId ||
+            session.revokedAt !== null ||
+            !(session.expiresAt instanceof Date) ||
+            !(session.expiresAt.getTime() > Date.now()) ||
+            session.authVersion !== authVersion ||
+            !user ||
+            user.isActive !== true ||
+            user.authVersion !== authVersion ||
+            !ROLE_VALUES.includes(user.role)
+        ) {
+            throw invalidAccessToken();
+        }
+
+        const profile = serializeUser(user);
+        const identity = Object.freeze({
+            userId,
+            sessionId,
+            role: profile.role,
+            departmentId: profile.departmentId,
+            authVersion
+        });
+
+        return { identity, profile };
+    }
+
     return Object.freeze({
 
-        login
+        login,
+        authenticate
     });
 }

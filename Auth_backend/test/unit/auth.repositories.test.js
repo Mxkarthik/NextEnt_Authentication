@@ -10,6 +10,39 @@ import {
     createSessionRepository
 } from "../../src/modules/auth/session.repository.js";
 
+const authenticationProjections = [
+    [
+        "user",
+        createUserRepository,
+        "_id fullName email role departmentId isActive authVersion"
+    ],
+    [
+        "session",
+        createSessionRepository,
+        "userId authVersion expiresAt revokedAt -_id"
+    ]
+];
+
+for (const [name, createRepository, expectedProjection] of authenticationProjections) {
+    test(`reads only required ${name} fields for access token authentication`, async t => {
+        const id = "507f1f77bcf86cd799439011";
+        const document = { authVersion: 2 };
+        const query = {
+            select: t.mock.fn(() => query),
+            lean: t.mock.fn(() => query),
+            exec: t.mock.fn(async () => document)
+        };
+        const findById = t.mock.fn(() => query);
+        const repository = createRepository({ findById });
+
+        assert.equal(await repository.findForAuthentication(id), document);
+        assert.deepEqual(findById.mock.calls[0].arguments, [id]);
+        assert.deepEqual(query.select.mock.calls[0].arguments, [expectedProjection]);
+        assert.equal(query.lean.mock.callCount(), 1);
+        assert.equal(query.exec.mock.callCount(), 1);
+    });
+}
+
 
 // TEST 01
 

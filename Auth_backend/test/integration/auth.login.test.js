@@ -61,6 +61,9 @@ function setup({
     };
 
     const authRuntime = {
+        authenticate: () => {
+            assert.fail("Login must not require access-token authentication");
+        },
 
         authService: {
 

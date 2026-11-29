@@ -24,8 +24,17 @@ export function createAuthController(authService) {
     }
 
 
+    function me(req, res) {
+        return res.status(200).json({
+            success: true,
+            data: { user: res.locals.authenticatedUser },
+            requestId: req.id
+        });
+    }
+
     return Object.freeze({
 
-        login
+        login,
+        me
     });
 }

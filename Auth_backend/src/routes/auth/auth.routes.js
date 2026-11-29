@@ -8,11 +8,14 @@ import {
 import {
     createLoginRateLimit
 } from "../../middleware/loginRateLimit.js";
+import { ROLE_VALUES } from "../../core/security/roles.js";
+import { authorizeRoles } from "../../middleware/authorizeRoles.js";
 
 
 export function createAuthRouter({
 
     authService,
+    authenticate,
 
     rateLimitService
 
@@ -36,6 +39,17 @@ export function createAuthRouter({
         controller.login
     );
 
+
+    router.get(
+        "/me",
+        (req, res, next) => {
+            res.setHeader("Cache-Control", "no-store");
+            next();
+        },
+        authenticate,
+        authorizeRoles(...ROLE_VALUES),
+        controller.me
+    );
 
     return router;
 }

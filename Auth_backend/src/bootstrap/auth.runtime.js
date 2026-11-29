@@ -32,6 +32,7 @@ import {
 import {
     createAuthService
 } from "../modules/auth/auth.service.js";
+import { createAuthenticate } from "../middleware/authenticate.js";
 
 
 export async function createAuthRuntime({
@@ -104,6 +105,7 @@ export async function createAuthRuntime({
         return Object.freeze({
 
             authService,
+            authenticate: createAuthenticate(authService),
 
             rateLimitService,
 

@@ -46,10 +46,18 @@ export function createSessionRepository(Session) {
     }
 
 
+    async function findForAuthentication(sessionId) {
+        return Session.findById(sessionId)
+            .select("userId authVersion expiresAt revokedAt -_id")
+            .lean()
+            .exec();
+    }
+
     return Object.freeze({
 
         allocateId,
 
-        create
+        create,
+        findForAuthentication
     });
 }
