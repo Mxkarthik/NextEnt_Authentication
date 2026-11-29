@@ -44,6 +44,9 @@ import { createSubjectService } from "../modules/subjects/subject.service.js";
 import { createEnrollmentModel } from "../models/enrollment.model.js";
 import { createEnrollmentRepository } from "../modules/enrollments/enrollment.repository.js";
 import { createEnrollmentService } from "../modules/enrollments/enrollment.service.js";
+import { createAttendanceModel } from "../models/attendance.model.js";
+import { createAttendanceRepository } from "../modules/attendance/attendance.repository.js";
+import { createAttendanceService } from "../modules/attendance/attendance.service.js";
 
 
 export async function createAuthRuntime({
@@ -74,6 +77,7 @@ export async function createAuthRuntime({
         const Department = createDepartmentModel(database.connection);
         const Subject = createSubjectModel(database.connection);
         const Enrollment = createEnrollmentModel(database.connection);
+        const Attendance = createAttendanceModel(database.connection);
 
 
         // Repositories
@@ -123,6 +127,9 @@ export async function createAuthRuntime({
         });
         const subjectService = createSubjectService({ repository: subjects, departments, users, enrollments });
         const enrollmentService = createEnrollmentService({ repository: enrollments, departments, subjects, users });
+        const attendanceService = createAttendanceService({
+            repository: createAttendanceRepository(Attendance, Subject), departments, subjects, users, enrollments
+        });
 
         logger.info({
 
@@ -139,6 +146,7 @@ export async function createAuthRuntime({
             userManagementService,
             subjectService,
             enrollmentService,
+            attendanceService,
 
             rateLimitService,
 

@@ -45,7 +45,7 @@ export function createManagedUserRepository(User) {
         // Assignment and enrollment writes conflict with account role, department and status changes.
         return User.findByIdAndUpdate(id, { $inc: { __v: 1 } }, {
             session, timestamps: false, returnDocument: "after"
-        }).select("_id role departmentId isActive").lean().exec();
+        }).select("_id role departmentId isActive authVersion").lean().exec();
     }
 
     function update(id, fields, invalidateSessions, session) {

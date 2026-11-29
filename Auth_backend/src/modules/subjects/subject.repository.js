@@ -43,7 +43,7 @@ export function createSubjectRepository(Subject) {
         // Enrollment activation must conflict with subject deactivation.
         return Subject.findByIdAndUpdate(id, { $inc: { __v: 1 } }, {
             session, timestamps: false, returnDocument: "after"
-        }).select("_id departmentId isActive").lean().exec();
+        }).select("_id departmentId facultyId isActive").lean().exec();
     }
 
     async function hasActiveForDepartment(departmentId, session) {

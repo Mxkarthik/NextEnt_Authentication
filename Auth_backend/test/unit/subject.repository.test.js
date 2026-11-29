@@ -112,5 +112,5 @@ test("subject validation runs before atomic updates and faculty locks write the 
     assert.equal(filter._id.toString(), facultyId);
     assert.deepEqual(update, { $inc: { __v: 1 } });
     assert.equal(options.session, session);
-    assert.deepEqual(Object.keys(options.projection).sort(), ["_id", "departmentId", "isActive", "role"]);
+    assert.deepEqual(Object.keys(options.projection).sort(), ["_id", "authVersion", "departmentId", "isActive", "role"]);
 });

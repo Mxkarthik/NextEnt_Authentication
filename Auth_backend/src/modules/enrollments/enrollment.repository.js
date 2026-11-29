@@ -40,6 +40,13 @@ export function createEnrollmentRepository(Enrollment, Subject, User) {
         }).select(enrollmentFields).lean().exec();
     }
 
+    function lockByPair(studentId, subjectId, session) {
+        // Attendance and enrollment status changes must write the same enrollment.
+        return Enrollment.findOneAndUpdate({ studentId, subjectId }, { $inc: { __v: 1 } }, {
+            session, timestamps: false, returnDocument: "after"
+        }).select("_id isActive").lean().exec();
+    }
+
     async function hasPair({ studentId, subjectId }, session) {
         return Boolean(await Enrollment.exists({ studentId, subjectId }).session(session).exec());
     }
@@ -179,7 +186,7 @@ export function createEnrollmentRepository(Enrollment, Subject, User) {
     }
 
     return Object.freeze({
-        create, findForUpdate, updateStatus, hasPair, hasActiveForStudent, hasActiveForSubject,
+        create, findForUpdate, updateStatus, lockByPair, hasPair, hasActiveForStudent, hasActiveForSubject,
         list, findVisibleById, listStudentSubjects, findStudentSubject, listRoster
     });
 }
