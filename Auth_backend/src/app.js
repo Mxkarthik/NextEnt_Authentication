@@ -18,9 +18,7 @@ import {
     createErrorHandler
 } from "./middleware/errorHandler.js";
 
-import {
-    createHealthRouter
-} from "./modules/health/health.routes.js";
+import { createHealthRouter } from "./routes/health/health.routes.js";
 
 export function createApp({
     config,
