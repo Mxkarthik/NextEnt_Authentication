@@ -1,6 +1,6 @@
 
 import mongoose from "mongoose";
-
+import { SESSION_REVOCATION_REASONS } from "../../core/security/session.constants.js";
 
 export function createSessionRepository(Session) {
 
@@ -53,11 +53,31 @@ export function createSessionRepository(Session) {
             .exec();
     }
 
+    async function revoke(sessionId , userId)
+    {
+        return Session.updateOne(
+            {
+                _id: sessionId,
+                userId,
+                revokedAt: null
+            },
+            {
+                $set: { 
+                    revokedAt: new Date(),
+                    revokedReason: SESSION_REVOCATION_REASONS.LOGOUT
+                }
+            },
+            {
+                runValidators : true
+            }
+        ).exec();
+    }
+
     return Object.freeze({
 
         allocateId,
-
         create,
-        findForAuthentication
+        findForAuthentication,
+        revoke
     });
 }

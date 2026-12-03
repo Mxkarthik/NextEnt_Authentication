@@ -6,7 +6,7 @@ import {
 } from "../../core/errors/AppError.js";
 
 import {
-    ROLE_VALUES
+    ROLE_VALUES,ROLES
 } from "../../core/security/roles.js";
 
 import {
@@ -23,7 +23,8 @@ import {
 } from "../../core/security/refreshToken.service.js";
 
 import {
-    validateLogin
+    validateLogin,
+    ValidateChangePassword
 } from "./auth.validation.js";
 
 
@@ -260,10 +261,75 @@ export async function createAuthService({
 
         return { identity, profile };
     }
+    async function logout(auth)
+    {
+        await sessionRepository.revoke(
+            auth.sessionId,
+            auth.userId
+        );
+    }
 
+    async function changePassword (auth , input)
+    {
+        //validate user
+        const {currentPassword , newPassword } = ValidateChangePassword(input);
+        //retrive user
+        const user = await userRepository.findForPasswordChange(auth.userId);
+        // now check for authenticity
+
+        console.log({
+            userFound: !!user,
+            isActive: user?.isActive,
+            databaseVersion: user?.authVersion,
+            authenticatedVersion: auth.authVersion
+        });
+        if ( !user || user.isActive !== true || user.authVersion !== auth.authVersion)
+        {
+            throw invalidAccessToken();
+        }
+        if(user.role !== ROLES.ADMIN)
+        {
+            throw new AppError(
+                403,
+                "FORBIDDEN",
+                "Access Denied"
+            );
+        }
+
+        // verify current password 
+        const PasswordMatches =
+    await passwordService.verifyPassword(
+        currentPassword,
+        user.passwordHash
+    );
+
+        if (!PasswordMatches)
+        {
+            throw new AppError(
+                400, 
+                "INVALID_CURRENT_PASSWORD",
+                "current Password is invalid"
+            );
+        }
+
+        const newHash = await passwordService.hashPassword(newPassword);
+
+        // update password 
+        const result = await userRepository.updatePassword(auth.userId , auth.authVersion , newHash);
+
+        if (result.matchedCount !== 1) {
+        throw new AppError(
+            409,
+            "PASSWORD_UPDATE_CONFLICT",
+            "Password update failed. Please log in again."
+            );
+        }
+    }
     return Object.freeze({
 
         login,
-        authenticate
+        authenticate,
+        logout,
+        changePassword
     });
 }

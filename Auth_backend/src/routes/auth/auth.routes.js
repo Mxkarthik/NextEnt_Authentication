@@ -2,13 +2,14 @@
 import { Router } from "express";
 
 import {
-    createAuthController
+    createAuthController 
 } from "../../controllers/auth/auth.controller.js";
 
 import {
     createLoginRateLimit
 } from "../../middleware/loginRateLimit.js";
 import { ROLE_VALUES } from "../../core/security/roles.js";
+import { ROLES } from "../../core/security/roles.js";
 import { authorizeRoles } from "../../middleware/authorizeRoles.js";
 
 
@@ -51,5 +52,26 @@ export function createAuthRouter({
         controller.me
     );
 
+    router.post(
+        "/logout",
+        (req,res,next) => {
+            res.setHeader("cache-control","no-store");
+            next();
+        },
+        authenticate,
+        authorizeRoles(...ROLE_VALUES),
+        controller.logout
+    )
+
+    router.patch(
+        "/change-password",
+        (req,res,next) => {
+            res.setHeader("cache-control" , "no-store");
+            next();
+        },
+        authenticate,
+        authorizeRoles(ROLES.ADMIN),
+        controller.changePassword
+    )
     return router;
 }

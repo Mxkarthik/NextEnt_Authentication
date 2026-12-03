@@ -33,6 +33,25 @@ const loginSchema = z.object({
 
 }).strict();
 
+const ChangePasswordSchema = z.object({
+    currentPassword: z.string()
+        .min(1)
+        .refine(password => 
+            password.isWellFormed() &&
+            !password.includes("\0") &&
+            Buffer.byteLength(password,"utf8") <= 72
+        ),
+    newPassword: z.string()
+        .refine(password=>
+        [...password].length >= 15 &&
+        password.isWellFormed() &&
+        !password.includes("\0") &&
+        Buffer.byteLength(password,"utf8") <=72
+        )
+}).strict().refine(
+    data => data.currentPassword !== data.newPassword
+)
+
 
 export function validateLogin(input) {
 
@@ -50,5 +69,19 @@ export function validateLogin(input) {
         );
     }
 
+    return result.data;
+}
+
+export function ValidateChangePassword(input)
+{
+    const result = ChangePasswordSchema.safeParse(input);
+    if (!result.success)
+    {
+        throw new AppError(
+            400,
+            "INVALID FORMAT",
+            "Invalid password Try Again"
+        )
+    }
     return result.data;
 }
